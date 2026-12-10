@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ludo Online</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #101827; }
+    main { width: min(520px, calc(100% - 32px)); text-align: center; }
+    .panel { padding: 24px; border-radius: 16px; background: #18243a; box-shadow: 0 16px 40px #0006; }
+    input, button { box-sizing: border-box; padding: 12px; border-radius: 8px; border: 1px solid #53627a; font: inherit; }
+    input { width: 100%; margin: 8px 0; background: #0e1625; color: white; }
+    button { width: 100%; margin-top: 8px; cursor: pointer; background: #5d8cff; color: white; border: 0; }
+    #status { min-height: 24px; color: #aebbd0; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="panel">
+      <h1>Ludo Online</h1>
+      <input id="game" maxlength="5" placeholder="Game code" aria-label="Game code">
+      <input id="player" maxlength="64" placeholder="Player name" aria-label="Player name">
+      <button id="join" type="button">Join Game</button>
+      <p id="status">Enter a five-character game code</p>
+    </div>
+  </main>
+  <script>
+    const game = document.querySelector('#game');
+    const player = document.querySelector('#player');
+    const status = document.querySelector('#status');
+    document.querySelector('#join').addEventListener('click', () => {
+      const code = game.value.trim().toUpperCase();
+      const name = player.value.trim();
+      if (!/^[A-Z0-9]{5}$/.test(code)) {
+        status.textContent = 'Use a five-character game code';
+        return;
+      }
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(name)) {
+        status.textContent = 'Use 1-64 letters, numbers, underscores, or hyphens';
+        return;
+      }
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${protocol}//${location.host}`);
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ t: 'set', id: 'join', path: `games/${code}/players/${name}`, data: { name, joinedAt: Date.now() } }));
+      };
+      ws.onmessage = event => {
+        const message = JSON.parse(event.data);
+        if (message.t === 'ack') status.textContent = `Joined game ${code} as ${name}`;
+      };
+      ws.onerror = () => { status.textContent = 'Could not connect'; };
+    });
+  </script>
+</body>
+</html>
